@@ -1,4 +1,4 @@
-# Bordereaux Rehab — Soldering
+# Bordereaux Rehab — Solution design
 
 > How the pieces fit together.
 
@@ -101,7 +101,7 @@ Expose a common orchestration strategy interface. Begin with explicit rules, the
 
 The principle of appropriate intelligence applies to orchestration itself: known cases may need only deterministic routing; ambiguous cases may benefit from learned selection; novel cases may justify an LLM-driven investigation.
 
-## 7. Soldering proof of concept
+## 7. Integration proof of concept
 
 Build a small vertical slice before committing to the stack:
 
