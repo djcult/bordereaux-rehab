@@ -4,11 +4,11 @@
 >
 > Giving bad data — and good ideas — a second chance.
 
-Status: living design document, initial draft, 2026-12-12.
+Status: living design document, architecture revision 2, 2026-12-12.
 
 ## 1. Vision and scope
 
-Build a domain-agnostic engine that interprets heterogeneous Excel documents, infers mappings to a target schema, executes transformations reliably and learns continuously from human validation. Insurance bordereaux are the first reference use case, not a constraint on the core engine.
+Build a domain-agnostic adaptive intelligence framework centred on a semantic concept layer. Independently implemented intelligence capabilities interpret heterogeneous Excel documents, infer mappings to target schemas and learn from validated outcomes. The intended differentiating IP is the flexible framework that selects the right level of intelligence at the right time, not a particular model or execution library. Insurance bordereaux are the first reference use case, not a constraint on the core engine.
 
 Build for insurance. Architect for generalisation. Prove generalisation later.
 
@@ -21,7 +21,11 @@ Build for insurance. Architect for generalisation. Prove generalisation later.
 ## 2. Architectural principles
 
 - Separate generic processing from configurable domain knowledge.
-- AI proposes transformations; deterministic software executes them.
+- Make the semantic concept layer the shared foundation of the solution, not a mandatory canonical data schema.
+- Implement intelligence capabilities independently: standalone, replaceable, independently testable and invocable, with no direct dependencies on each other's internals.
+- Share state and context through explicit contracts; orchestration selects, combines, repeats or escalates capabilities rather than enforcing a fixed pipeline.
+- Prefer sufficient evidence and appropriate cost over unnecessary generative inference.
+- Intelligence capabilities propose transformations; deterministic software executes them.
 - Preserve source provenance, transformation lineage and version history.
 - Treat missing or ambiguous information explicitly; never invent values.
 - Keep models replaceable and benchmark alternatives.
@@ -33,19 +37,65 @@ Build for insurance. Architect for generalisation. Prove generalisation later.
 
 ```mermaid
 flowchart TD
-    A[Incoming Excel workbook] --> B[Structural interpretation]
-    B --> C[Intermediate representation]
-    C --> D[Semantic mapping engine]
-    K[Target schema and domain knowledge] --> D
-    D --> E[Executable mapping specification]
+    A[Source workbook and target schema] --> O[Adaptive intelligence orchestration]
+    O --> D[Deterministic inference]
+    O --> P[Statistical inference]
+    O --> S[Semantic matching]
+    O --> C[Experiential inference / CBR]
+    O --> Y[Symbolic reasoning]
+    O --> L[Generative reasoning]
+    D <--> K
+    P <--> K
+    S <--> K
+    C <--> K
+    Y <--> K
+    L <--> K
+    O <--> K
+    subgraph Shared[Shared state and context]
+        K[Working state, candidates and evidence] <--> M[Semantic concept layer]
+        K <--> X[Experience and outcome store]
+    end
+    O --> E[Executable mapping specification]
     E --> F[Deterministic execution and validation]
     F --> G[Human review and assurance]
     G --> H[Approved target dataset]
-    G --> M[Learning and mapping memory]
-    M -.-> B
-    M -.-> D
-    M -.-> G
+    G --> X
+    G --> M
+    F --> K
 ```
+
+### 3.1 Semantic concept layer
+
+The central abstraction is meaning rather than a physical schema. Source and target fields bind to domain-scoped concepts with stable identifiers, definitions, representations, contextual qualifiers, relationships and constraints. A concept may have multiple source and target representations. Similar labels need not denote the same concept.
+
+Maintain a lightweight, versioned concept registry that can evolve through validated experience. Seed only the vocabulary needed for the initial use case; the balance between seeded and emergent concepts remains open. New concepts, equivalences and generalised relationships require explicit approval. A validated individual mapping is not automatically a universally applicable semantic rule.
+
+The concept layer is not a mandatory canonical record format. Direct source-to-target execution remains possible. Separate physical field identity, semantic concept identity and executable transformation specifications.
+
+### 3.2 Independent intelligence capabilities
+
+The following decomposition is proposed; the independence principle is established direction. Levels describe forms of intelligence, not a mandatory ordering or a claim that one is always more capable than another.
+
+| Capability | Responsibility | Candidate implementation |
+|---|---|---|
+| Deterministic inference | Recognise exact structures, reuse approved rules and match explicit identifiers | Python, fingerprints, relational queries |
+| Statistical inference | Profile data, detect patterns and test numerical relationships | Polars, statistical methods |
+| Semantic matching | Propose concept bindings and rank semantic candidates | Embeddings, rerankers |
+| Experiential inference | Retrieve and adapt validated cases | Case-based reasoning, hybrid retrieval |
+| Symbolic reasoning | Compose compatible approved relationships and search constrained transformation spaces | Python, graph search, typed expressions |
+| Generative reasoning | Propose novel concepts, interpretations and relationships when evidence is insufficient | Replaceable general-purpose or specialist LLM |
+
+Each capability accepts a versioned context snapshot and task, and returns typed candidates, evidence, provenance, limitations and abstentions. It must be usable in isolation with supplied context and test fixtures. It must not invoke another intelligence capability directly. Shared infrastructure and libraries are permitted; cross-capability coordination belongs to orchestration. Capabilities may address overlapping tasks and corroborate or contradict each other.
+
+### 3.3 Shared state and context
+
+Provide common contracts for source observations and structural interpretations, target requirements, concept definitions and bindings, historical cases, candidate transformations, evidence, constraints, validation results and review outcomes. Distinguish per-run working state from durable validated knowledge. Preserve competing hypotheses rather than silently overwriting them. Version state and record provenance; control promotion to trusted knowledge through explicit review and governance.
+
+### 3.4 Adaptive orchestration — intended core IP
+
+The framework chooses the appropriate capability or combination for the current task, given available evidence, novelty, risk, cost, latency and policy. It can invoke capabilities independently, in parallel or iteratively, request further evidence, resolve conflicts or abstain and escalate to human expertise. A known mapping may require no model inference; a novel relationship may require generative reasoning and numerical tests. Human approval remains mandatory initially.
+
+Start with explicit, inspectable routing policies. Later evaluate learned routing and evidence weighting against fixed-policy baselines. Record capability invocations, inputs, candidates, decisions, costs and outcomes so routing is auditable and improvable. Bound retries and search, and enforce validation and approval independently of routing. The proposed differentiator is the combination of shared semantics, interchangeable intelligence, evidence-aware selection and continuous learning; commercial novelty and performance are not established.
 
 ## 4. Structural interpretation
 
@@ -87,7 +137,7 @@ Provide target field definitions, data types, constraints, business terminology,
 
 ### Executable mapping specification
 
-The model should propose a declarative, validated specification rather than generate every output row.
+Any inference capability may propose a declarative, validated specification rather than generate every output row.
 
 ```json
 {
@@ -109,6 +159,22 @@ Keep schemas, terminology, definitions, relationships, validation rules and appr
 ## 6. Continuous learning
 
 Start with application-level memory rather than model fine-tuning.
+
+### Experiential inference: case-based reasoning (CBR)
+
+Use the retrieve, reuse, revise, retain cycle. Store cases at workbook, table, field, relationship, transformation and validation granularity. Retrieve using exact fingerprints, metadata filters, lexical search, concept queries, vector similarity and statistical compatibility. RAG is an optional way to supply retrieved experience to a generative model, not a prerequisite for CBR.
+
+Retain concrete approved mappings alongside separately validated abstract patterns with typed input concepts, output concept, constrained expression and applicability conditions. Bind abstract inputs to current source fields, check preconditions, and return candidate specifications for execution and review. Symbolic composition is a separate capability invoked by orchestration, not an internal dependency of CBR.
+
+Retain rejected mappings, corrections, contextual exceptions and case provenance. For example, Written Date may mean transaction booking date for a particular source rather than inception date.
+
+### ML within CBR
+
+First-order learning retains validated experiences; second-order learning improves how those experiences are used. Begin with explicit similarity weights and deterministic adaptation. Later test learned case relevance/ranking, similarity metric learning, adaptation ranking and case-base maintenance (clustering and utility). Capture retrieved cases, ranks, adaptations, actual reuse outcomes and negative examples from day one. Preserve full audit history even when optimising the retrieval index. Train and evaluate on chronological and source-family holdouts; avoid treating unreviewed candidates as negatives.
+
+Separately, supervised ML may learn evidence weighting, correctness prediction, calibration and routing across capabilities. Pretrained embeddings and rerankers are ML too, but do not initially require training on our own cases. Polars is a computational engine, not a CBR or ML framework.
+
+### Durable knowledge
 
 | Learning layer | Knowledge retained |
 |---|---|
@@ -152,7 +218,7 @@ Track structural interpretation accuracy, first-pass mapping accuracy, transform
 
 Build a gold-standard corpus with correct structural interpretations, mappings and expected outputs. Include missing information, ambiguous cases, difficult layouts and invalid data. Hold out entire source organisations and document families to test generalisation. Replay chronological sequences to test learning without leakage from future review decisions.
 
-Compare performance with and without historical memory. Report results by mapping class and source novelty. Do not assume automation improves monotonically.
+Compare performance with and without historical memory. Benchmark each standalone capability, incremental combinations and adaptive routing against fixed routing and always-LLM baselines. Measure marginal accuracy, review effort, inference cost, latency, abstention, case retrieval relevance, adaptation success and cross-schema concept reuse. Test learned retrieval and routing separately from simpler policies. Report results by mapping class and source novelty. Do not assume automation improves monotonically.
 
 ## 9. Candidate technologies
 
@@ -174,12 +240,18 @@ These are experimental options, not committed dependencies.
 | API | FastAPI |
 | Review interface | Streamlit initially |
 | Local inference | OpenVINO |
+| CBR and orchestration | Lightweight Python implementations |
+| Concept registry and case store | SQLite, versioned structured records |
+| Symbolic composition | Python, NetworkX or constrained planning |
+| Learned ranking and routing | scikit-learn, LightGBM, XGBoost |
 
 Benchmark general-purpose models before assuming specialist table models are necessary. Model compatibility and performance remain unverified. Use synthetic or appropriately authorised data for external inference. Never commit confidential bordereaux, personal data, credentials or sensitive review records to a public repository.
 
 ## 10. Implementation roadmap
 
 ### First milestone: minimal end-to-end learning system
+
+Establish the shared concept and state contracts and standalone capability interface first. Implement a small concept registry, deterministic matching, semantic matching and basic CBR with explicit orchestration. Add statistical evidence and optional generative inference as needed; benchmark without requiring an LLM. Defer sophisticated symbolic composition and trained routing until evidence and experience justify them.
 
 Take five varied workbooks, map to a common target schema, allow human correction, persist those corrections and introduce a sixth workbook to test whether historical knowledge improves performance. Compare against a no-memory baseline. This is a feasibility demonstration, not statistical proof.
 
@@ -205,7 +277,11 @@ Expand the initial corpus toward 30–50 diverse workbooks as practical. Test a 
 - H4: Historical outcomes can predict reliability sufficiently well to support selective automation.
 - H5: The same engine can support another domain by replacing its schema and domain knowledge.
 
-All five hypotheses require empirical testing.
+- H6: A shared semantic concept layer enables validated knowledge reuse across source and target schemas without requiring a canonical record format.
+- H7: Adaptive orchestration of standalone intelligence capabilities achieves a better accuracy, review effort, latency and cost trade-off than fixed or always-generative approaches.
+- H8: Learned case relevance and adaptation improve CBR beyond manually weighted retrieval and deterministic adaptation.
+
+All hypotheses require empirical testing.
 
 ## 12. Open questions and decisions
 
@@ -214,6 +290,9 @@ All five hypotheses require empirical testing.
 - Project name: Bordereaux Rehab.
 - Insurance is the initial use case; the intended engine is domain-agnostic.
 - Structural variability, contextual mapping and learning from human validation are the three core problems.
+- Semantic concepts are the central architectural foundation.
+- Intelligence capabilities are standalone implementations operating over shared state and context.
+- Flexible selection of the appropriate intelligence at the appropriate time is the intended core IP.
 
 ### Proposed design decisions
 
@@ -221,9 +300,13 @@ All five hypotheses require empirical testing.
 - Declarative mapping specification and deterministic execution.
 - Application-level learning before fine-tuning.
 - Model-independent interfaces and a benchmark-driven approach.
+- Six initial capability categories, CBR with hybrid retrieval, abstract patterns, symbolic composition and learned retrieval/routing are proposed designs, not proven or mandatory technologies.
 
 ### Open questions
 
+- What is the minimal shared state and capability contract, and how should conflicts and concurrent updates be managed?
+- How much concept vocabulary should be seeded versus learned, and who approves generalisation?
+- What routing policy and evidence thresholds should govern capability selection and escalation?
 - Which initial bordereau type and target schema should be used?
 - How should the intermediate representation preserve formulas, formatting and lineage?
 - What transformation vocabulary is sufficient for the first milestone?
