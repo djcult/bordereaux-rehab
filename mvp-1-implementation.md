@@ -19,3 +19,9 @@ The agreed six-type core comprises Fact, Proposition, InferenceSuggestion, Infer
 The mock is scripted by the scenario table. It is not a matching algorithm. The workspace validates references, owns decision transitions and controls acceptance; rejection does not establish a negative proposition. Decisions produce an immutable updated suggestion with the same ID; earlier snapshots remain unchanged. The workspace rejects foreign fact references, incorrect origin and pre-evaluated contributions. Repeated decisions and duplicate suggestion IDs are rejected for now. Evidence is limited to fact references. No database or learning loop is implemented.
 
 The revised feature files were committed before the refactor, and linked from the test project. The initial local authoring environment lacks the .NET SDK, so a red/green execution has not been observed there. Do not mark the MVP complete until the full suite has executed successfully. The next development stage remains the learning feedback loop rather than increased capability sophistication.
+
+## Regression suite
+
+Nine Gherkin scenarios: five policy/context scenarios and four lifecycle scenarios. Acceptance and rejection each verify their complete outcome rather than splitting checks into separate scenarios. Additional domain examples cover competing suggestions, conflicting reported premiums, additional evidence and inference within one view.
+
+WorkspaceIntegrityTests adds 19 NUnit cases (including parameterised cases) covering governance, reference and identifier integrity, atomic contribution registration, decision integrity, snapshot isolation and defensive copying. The same test command discovers both sets. Expected total: 28 cases, subject to actual test discovery. No production model changes are needed for these examples. Execution remains unverified until the suite is run.
