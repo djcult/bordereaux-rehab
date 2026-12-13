@@ -200,8 +200,52 @@ Do not finalise the class hierarchy, serialisation format, database schema or cr
 
 Passing these specifications demonstrates the framework behaviour only, not inference accuracy, business generalisation or production readiness.
 
-## 10. Beyond the first slice
+## 10. Preferred next stages: close the learning feedback loop
 
-Candidate subsequent increments are a second mock capability consuming accepted shared knowledge, durable persistence, real deterministic reasoning and then a standalone Python or model-backed capability. Introduce each through new specifications while retaining existing lifecycle invariants. The wider solution design remains the architectural context, not a dependency checklist for the initial MVP.
+MVP 1 establishes the inference suggestion lifecycle and captures the raw material for learning. It does not itself implement a learning feedback loop: retained decisions do not yet influence subsequent reasoning.
 
-Open decisions: exact proposition granularity and vocabulary, capability request/result shape, identity and provenance representation, evaluation semantics for conflicts or repeat decisions, and BDD tooling. Resolve these incrementally through specifications rather than designing the full framework upfront.
+The preferred priority after MVP 1 is to demonstrate that feedback changes future inference and subsequently changes how intelligence is applied. Prove these architectural behaviours using simple deterministic C# capabilities before investing in more sophisticated intelligence or learning algorithms.
+
+| Stage | Objective | Minimum demonstration |
+|---|---|---|
+| MVP 1 — Inference suggestion lifecycle | Controlled, traceable contributions to shared knowledge | Generate, accept or reject a suggestion and retain its evidence and decision |
+| MVP 2 — First-order learning | Use validated experience to inform subsequent reasoning | A later inference activity produces a different, justified result because of an earlier review decision |
+| MVP 3 — Second-order learning | Use experience to improve how intelligence is applied | An explicit orchestration policy changes capability selection or evidence handling based on recorded outcomes |
+
+### MVP 2 — First-order learning
+
+Close the loop from suggestion to evaluation, retained experience and subsequent inference. Start with two sequential inference activities and the same mock capability or a second simple mock capability operating through the shared knowledge layer.
+
+A candidate table-first specification should compare otherwise identical subsequent tasks with different prior review histories:
+
+| Prior experience | Expected subsequent behaviour |
+|---|---|
+| No applicable reviewed experience | Baseline suggestion or abstention |
+| Applicable accepted inference | Reuse the validated relationship as evidence for a new suggestion |
+| Applicable rejected inference | Do not reuse the rejected proposition as accepted knowledge; account for the rejection in context |
+| Experience outside the applicable context | Baseline behaviour; do not generalise indiscriminately |
+
+Keep initial facts, current task and other inputs controlled so the influence of experience is observable. Preserve references to the original suggestion, evidence and decision. Rejection is not proof of the opposite proposition; acceptance does not justify universal generalisation or automatic approval of a new suggestion.
+
+Demonstrate the loop across distinct inference activities, not merely a capability reading an assertion during the same invocation. In-memory experience is sufficient initially; introduce durable persistence and restart/replay specifications when needed to demonstrate retention across application runs.
+
+### MVP 3 — Second-order learning
+
+Demonstrate a minimal feedback loop governing capability use rather than domain knowledge alone. Use simple mock capabilities, controlled review outcomes and explicit deterministic policy rules. For example, an applicable history of rejected suggestions could cause an additional validation capability to be invoked before another suggestion is presented for review.
+
+Specify the initial history, current task, expected capability invocation trace and resulting suggestions in tables. Compare behaviour with and without relevant experience. Retain the basis for the changed routing or evidence policy. Do not equate fewer invocations or fewer suggestions with improved accuracy; toy specifications demonstrate adaptive behaviour, not empirical improvement.
+
+Learned routing, statistical confidence calibration, model training and sophisticated evidence weighting are later candidates, not requirements for this stage.
+
+### Priority and guardrails
+
+- Keep MVP 1 scope unchanged.
+- Prefer closing the first-order and second-order feedback loops over increasing the sophistication of individual capabilities or learning algorithms.
+- Continue C#-first, specification-led, table-first development with deterministic fixtures.
+- Introduce additional mock capabilities only where necessary to demonstrate the feedback behaviour; continue to use shared state rather than direct capability-to-capability dependencies.
+- Defer Python/Python.NET, real AI models and MongoDB unless a specific specification demonstrates a need; durable persistence is a supporting concern rather than the definition of learning.
+- Preserve the original inference lifecycle invariants and run the existing regression suite at every stage.
+
+Only after these loops are demonstrated should more sophisticated reasoning, retrieval, statistical or generative capabilities become the preferred focus. The broader solution design remains the architectural context, not a dependency checklist.
+
+Open decisions: exact proposition granularity and vocabulary, capability request/result shape, identity and provenance representation, evaluation semantics for conflicts or repeat decisions, experience applicability and retention rules, adaptive policy semantics, and BDD tooling. Resolve these incrementally through specifications rather than designing the full framework upfront.
