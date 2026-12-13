@@ -5,11 +5,11 @@ namespace Bordereaux.Capabilities.Mock;
 // Deliberately scripted: this exercises integration, not matching accuracy.
 public sealed class MockPolicyIdentityCapability : IIntelligentCapability
 {
-    private readonly IReadOnlyList<Candidate> response;
+    private readonly IReadOnlyList<InferenceSuggestion> response;
     public string Id => "mock-policy-identity";
 
-    public MockPolicyIdentityCapability(IEnumerable<Candidate> response)
+    public MockPolicyIdentityCapability(IEnumerable<InferenceSuggestion> response)
         => this.response = Array.AsReadOnly(response.ToArray());
 
-    public IReadOnlyList<Candidate> Evaluate(KnowledgeContext context) => response;
+    public IReadOnlyList<InferenceSuggestion> Evaluate(ReasoningContext context) => response;
 }
