@@ -34,14 +34,14 @@ Distinguish agreed design decisions, candidate technologies, open questions and 
 ## 3. Architectural principles
 
 - Inference suggestions are first-class domain concepts.
-- Keep reported facts, proposed inferences and accepted assertions epistemologically distinct.
+- Keep reported facts, proposed inferences and accepted knowledge epistemologically distinct. Accepted knowledge is represented by accepted inference suggestions, not a separate Assertion object.
 - Preserve evidence, provenance and evaluation decisions.
 - Never treat acceptance as proof of objective truth.
 - Keep the core fact model agnostic to source and target roles, while explicitly differentiating these roles in specifications where helpful.
 - Intelligent capabilities should be independent, replaceable and testable.
 - Capabilities operate through shared context and structured contributions rather than direct dependencies on each other.
 - Capabilities must not directly mutate established knowledge.
-- The framework owns evaluation and controlled knowledge promotion.
+- The framework owns evaluation and controlled knowledge promotion. Derive suggestion status from its optional InferenceDecision. Use ReasoningContext with direct source and target fact collections and a filtered AcceptedInferences snapshot; capabilities return InferenceSuggestion directly.
 
 ## 4. Implementation priorities
 
