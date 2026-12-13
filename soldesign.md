@@ -63,6 +63,35 @@ The core must not depend on Python.NET types. Keep runtime lifecycle, environmen
 
 Alternatives: Python subprocess workers for isolation, HTTP/gRPC services for deployment independence, or a Python-first modular application with Pydantic, Pyright, pytest, Ruff and uv. IronPython is less attractive for CPython-native scientific libraries. None is ruled out.
 
+### Preferred integration pattern: Scenario B — standalone Python modules
+
+Develop intelligence capabilities as ordinary, self-contained Python packages or modules, with explicit entry points. C# invokes those entry points through a strongly typed Python.NET adapter implementing the same capability interface as native C# implementations. Python capability code should not require Python.NET, CLR objects, or a running .NET host. Direct dynamic calls to third-party Python libraries from C# are useful for experiments but are not the preferred production pattern.
+
+The C# framework owns orchestration, shared state, persistence and governance. A Python capability receives a context snapshot and task and returns structured candidates, evidence, provenance and errors. Use versioned JSON contracts for small structured messages and evaluate Parquet or Arrow for bulk tabular interchange. Keep transport and runtime-specific objects out of the capability contract so the same Python entry point can later run in a subprocess or service.
+
+### Development and debugging in VS Code
+
+Use one repository and VS Code workspace for both languages, with C# Dev Kit, Python, Pylance and Python Debugger extensions. Maintain a .NET solution and a Python project with its own pyproject.toml and locked dependencies (uv is the candidate environment manager).
+
+Each Python capability should have a standalone debug entry point or test harness and automated pytest tests. For example:
+
+```text
+python/
+    profiling/
+        __init__.py
+        capability.py
+        debug_capability.py
+        test_capability.py
+```
+
+Develop and debug Python directly in VS Code using the standard Python debugger: breakpoints, stepping, variable inspection and representative fixtures, without launching C# or embedding Python. The C# adapter must invoke the same implementation tested in standalone mode. Likewise, develop and debug the C# orchestrator independently using mock capability implementations and ordinary .NET tests.
+
+Configure VS Code and the embedded CPython runtime to use the same compatible Python installation and project virtual environment (.venv), including its package paths. Python.NET runtime configuration must be tested rather than assuming that selecting the VS Code interpreter configures the embedded runtime automatically.
+
+For integrated debugging, investigate attaching VS Code's Python debugger via debugpy inside the embedded interpreter while debugging the .NET host separately. Seamless stepping across the C#/Python boundary is not assumed. Test embedded debugger attachment, GIL handling and exception propagation on Windows early. Keep debug listeners local and disabled in normal execution.
+
+Scenario B is the preferred integration pattern, while Python.NET itself remains a candidate pending the integration proof of concept.
+
 ## 5. Document-oriented persistence
 
 The authoritative knowledge representation should be structured documents rather than requiring every evolving concept or case to be decomposed into relational tables.
@@ -112,6 +141,7 @@ Build a small vertical slice before committing to the stack:
 5. Invoke an embedding capability and retrieve relevant concepts or cases using a small derived vector index.
 6. Route capabilities using an explicit policy, produce a declarative mapping, execute it and record human feedback.
 7. Run the same Python entry point through a subprocess adapter to compare integration approaches.
+8. Verify standalone Python debugging and tests in VS Code, native C# debugging with mock capabilities, and integrated debugpy attachment using the same project dependencies.
 
 Measure correctness and reproducibility, cold and warm startup, interop overhead, memory, batch throughput, concurrent calls, error isolation, dependency setup, debugging effort, persistence integrity and index rebuildability. Use synthetic data and representative workbook sizes. Verify that capabilities can run independently and that replacing an adapter does not change orchestration or domain contracts.
 
