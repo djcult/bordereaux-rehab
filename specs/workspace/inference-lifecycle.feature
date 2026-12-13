@@ -33,16 +33,16 @@ Feature: Inference suggestion lifecycle
       | Accept   | Accepted |
       | Reject   | Rejected |
 
-  Scenario: Acceptance establishes a traceable assertion
+  Scenario: Acceptance exposes the original suggestion as accepted knowledge
     When the following decisions are applied
       | Suggestion | Decision | Evaluator | Rationale |
       | S1         | Accept   | Reviewer  | Reviewed  |
-    Then the established assertions should be
-      | Predicate    | Subject | Object | DerivedFrom |
-      | SamePolicyAs | F1      | F2     | S1          |
+    Then the accepted inferences should be
+      | Id | Predicate    | Subject | Object | Status   |
+      | S1 | SamePolicyAs | F1      | F2     | Accepted |
 
-  Scenario: Rejection establishes no assertion
+  Scenario: Rejection exposes no accepted inference
     When the following decisions are applied
       | Suggestion | Decision | Evaluator | Rationale |
       | S1         | Reject   | Reviewer  | Reviewed  |
-    Then the established assertions should be empty
+    Then the accepted inferences should be empty
