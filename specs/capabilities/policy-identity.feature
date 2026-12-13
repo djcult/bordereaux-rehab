@@ -18,7 +18,7 @@ Feature: Policy identity inference
       | Suggestion | Fact |
       | S1         | F1   |
       | S1         | F2   |
-    And the established assertions should be empty
+    And the accepted inferences should be empty
     And the original facts should remain unchanged
 
   Scenario: No suggestion from a source-only context
@@ -27,7 +27,8 @@ Feature: Policy identity inference
       | F1 | POL-00123 |
     When the mock policy identity capability is invoked
     Then the inference suggestions should be empty
-    And the established assertions should be empty
+    And the accepted inferences should be empty
+    And the context target facts should be empty
     And the original facts should remain unchanged
 
   Scenario: The same fact can belong to both roles
@@ -38,9 +39,11 @@ Feature: Policy identity inference
       | Id | PolicyRef |
       | F1 | POL-00123 |
     When the mock policy identity capability is invoked
-    Then the context memberships should be
-      | Fact | Role   |
-      | F1   | Source |
-      | F1   | Target |
+    Then the context source facts should be
+      | Id | PolicyRef |
+      | F1 | POL-00123 |
+    And the context target facts should be
+      | Id | PolicyRef |
+      | F1 | POL-00123 |
     And the inference suggestions should be empty
     And the original facts should remain unchanged
