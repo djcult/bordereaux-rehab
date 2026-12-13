@@ -18,7 +18,7 @@ We are testing how intelligence contributes to shared understanding, not the acc
 |---|---|
 | Domain | Small synthetic insurance examples |
 | Ontology | Minimal concepts and relationships needed for one scenario |
-| Epistemology | Reported facts, proposed inferences, accepted assertions and decisions |
+| Epistemology | Reported facts, proposed inferences, accepted inferences and decisions |
 | Reasoning | One mock intelligent capability with controlled, repeatable output |
 | Orchestration | Explicit, sequential invocation and evaluation |
 | Workspace | Shared in-memory knowledge and suggestion state |
@@ -38,13 +38,13 @@ Source and target are useful distinctions in examples and in a particular reason
 
 Use one underlying fact model. Do not introduce separate SourceFact and TargetFact types. Facts can participate in source, target or both roles as appropriate to the context. A context may contain only one view; the model must not require a two-organisation comparison for every inference.
 
-Initially, named collections are sufficient; explicit organisation modelling is deferred. Preserve fact identity and provenance even when values coincide. Do not merge independent reports merely because they appear equivalent.
+Initially, direct SourceFacts and TargetFacts collections on ReasoningContext are sufficient; explicit organisation modelling and a separate Membership type are unnecessary. Preserve fact identity and provenance even when values coincide. Do not merge independent reports merely because they appear equivalent.
 
 The specification syntax deliberately distinguishes source and target tables for readability. This does not imply separate storage models, a canonical ledger, directional identity relationships or a relational implementation.
 
 ## 4. Inference suggestion as a first-class concept
 
-A capability receives an explicit task and read-only knowledge context and returns structured suggestions. It does not directly modify established knowledge or invoke other capabilities.
+A capability receives a read-only ReasoningContext and returns InferenceSuggestion objects directly. An explicit task may be introduced when needed. It does not directly modify established knowledge or invoke other capabilities.
 
 A suggestion is independently inspectable and addressable. Candidate minimum information:
 
@@ -55,10 +55,10 @@ A suggestion is independently inspectable and addressable. Candidate minimum inf
 | Evidence | References to relevant facts or existing knowledge |
 | Rationale | Explanation of why the proposition is suggested |
 | Origin | Identity of the producing capability |
-| Status | Proposed, Accepted or Rejected |
+| Status | Derived from the decision: Proposed, Accepted or Rejected |
 | Decision | Recorded evaluator, outcome and rationale, where evaluated |
 
-Exact types and representation are intentionally deferred until the specifications require them. Confidence scores are not required initially.
+The agreed MVP 1 model comprises Fact, Proposition, InferenceSuggestion, InferenceDecision, ReasoningContext and ReasoningWorkspace. Fact and Proposition remain separate. Proposition.Subject, Proposition.Object and suggestion evidence reference Fact objects. The workspace owns decision transitions; status is derived from the optional decision. AcceptedInferences is a filtered, read-only snapshot of the original accepted suggestions, not a second stored collection or separate Assertion type. Confidence scores are not required initially.
 
 The framework owns the lifecycle:
 
@@ -67,12 +67,12 @@ flowchart TD
     F[Reported facts and existing knowledge] --> C[Mock intelligent capability]
     C --> S[Proposed inference suggestion]
     S --> D[Explicit evaluation]
-    D -->|Accept| A[Accepted assertion with provenance]
+    D -->|Accept| A[Accepted suggestion with provenance]
     D -->|Reject| R[Rejected suggestion retained]
     A --> W[Shared knowledge]
 ```
 
-Creating a suggestion must not establish its proposition as accepted knowledge. Acceptance adds a traceable assertion; rejection adds no assertion and does not establish the negation of the proposition. Both outcomes retain the suggestion and decision. Neither changes the original facts. Acceptance is a governance decision, not proof of objective truth.
+Creating a suggestion must not establish its proposition as accepted knowledge. Acceptance makes the original suggestion available as accepted knowledge; rejection makes no accepted inference available and does not establish the negation of the proposition. Both outcomes retain the suggestion and decision. Neither changes the original facts. Acceptance is a governance decision, not proof of objective truth.
 
 The MVP uses explicit test-driven evaluation; no automated approval policy or review application is required.
 
@@ -105,15 +105,46 @@ Feature: Policy identity inference
     And the following target facts
       | Id | PolicyRef | Insured  | Inception  |
       | F2 | 00123     | ACME Ltd | 2026-01-01 |
+    And the mock capability is configured to return
+      | Id | Predicate    | Subject | Object | Evidence | Rationale             |
+      | S1 | SamePolicyAs | F1      | F2     | F1,F2    | Controlled hypothesis |
     When the mock policy identity capability is invoked
     Then the inference suggestions should be
-      | Id | Predicate    | Subject | Object | Status   |
-      | S1 | SamePolicyAs | F1      | F2     | Proposed |
+      | Id | Predicate    | Subject | Object | Status   | Origin               | Rationale             |
+      | S1 | SamePolicyAs | F1      | F2     | Proposed | mock-policy-identity | Controlled hypothesis |
     And the suggestion evidence should be
       | Suggestion | Fact |
       | S1         | F1   |
       | S1         | F2   |
-    And the established assertions should be empty
+    And the accepted inferences should be empty
+    And the original facts should remain unchanged
+
+  Scenario: No suggestion from a source-only context
+    Given the following source facts
+      | Id | PolicyRef |
+      | F1 | POL-00123 |
+    When the mock policy identity capability is invoked
+    Then the inference suggestions should be empty
+    And the accepted inferences should be empty
+    And the context target facts should be empty
+    And the original facts should remain unchanged
+
+  Scenario: The same fact can belong to both roles
+    Given the following source facts
+      | Id | PolicyRef |
+      | F1 | POL-00123 |
+    And the following target facts
+      | Id | PolicyRef |
+      | F1 | POL-00123 |
+    When the mock policy identity capability is invoked
+    Then the context source facts should be
+      | Id | PolicyRef |
+      | F1 | POL-00123 |
+    And the context target facts should be
+      | Id | PolicyRef |
+      | F1 | POL-00123 |
+    And the inference suggestions should be empty
+    And the original facts should remain unchanged
 ```
 
 The mock can return a predefined suggestion for a known fixture. It need not implement policy matching, string normalisation or any AI algorithm. It must support an empty response for a controlled no-suggestion case. The test should exercise the real framework integration, not mock the lifecycle itself.
@@ -125,35 +156,57 @@ Here SamePolicyAs relates the policy referents of the facts, not the records the
 ```gherkin
 Feature: Inference suggestion lifecycle
 
-  Scenario: Accept a suggestion
+  Background:
     Given the following source facts
       | Id | PolicyRef |
       | F1 | POL-00123 |
     And the following target facts
       | Id | PolicyRef |
       | F2 | 00123     |
-    And the following inference suggestions
-      | Id | Predicate    | Subject | Object | Status   |
-      | S1 | SamePolicyAs | F1      | F2     | Proposed |
-    And the suggestion evidence is
+    And the mock capability is configured to return
+      | Id | Predicate    | Subject | Object | Evidence | Rationale             |
+      | S1 | SamePolicyAs | F1      | F2     | F1,F2    | Controlled hypothesis |
+    And the mock policy identity capability is invoked
+
+  Scenario Outline: Review a suggestion
+    When the following decisions are applied
+      | Suggestion | Decision   | Evaluator | Rationale |
+      | S1         | <Decision> | Reviewer  | Reviewed  |
+    Then the inference suggestions should be
+      | Id | Predicate    | Subject | Object | Status   | Origin               | Rationale             |
+      | S1 | SamePolicyAs | F1      | F2     | <Status> | mock-policy-identity | Controlled hypothesis |
+    And the recorded decisions should be
+      | Suggestion | Decision   | Evaluator | Rationale |
+      | S1         | <Decision> | Reviewer  | Reviewed  |
+    And the suggestion evidence should be
       | Suggestion | Fact |
       | S1         | F1   |
       | S1         | F2   |
+    And the original facts should remain unchanged
+
+    Examples:
+      | Decision | Status   |
+      | Accept   | Accepted |
+      | Reject   | Rejected |
+
+  Scenario: Acceptance exposes the original suggestion as accepted knowledge
     When the following decisions are applied
-      | Suggestion | Decision | Evaluator | Rationale        |
-      | S1         | Accept   | Reviewer  | Fixture approval |
-    Then the inference suggestions should be
+      | Suggestion | Decision | Evaluator | Rationale |
+      | S1         | Accept   | Reviewer  | Reviewed  |
+    Then the accepted inferences should be
       | Id | Predicate    | Subject | Object | Status   |
       | S1 | SamePolicyAs | F1      | F2     | Accepted |
-    And the established assertions should be
-      | Predicate    | Subject | Object | DerivedFrom |
-      | SamePolicyAs | F1      | F2     | S1          |
-    And the original facts should remain unchanged
+
+  Scenario: Rejection exposes no accepted inference
+    When the following decisions are applied
+      | Suggestion | Decision | Evaluator | Rationale |
+      | S1         | Reject   | Reviewer  | Reviewed  |
+    Then the accepted inferences should be empty
 ```
 
-Add an equivalent rejection scenario with expected Rejected status, retained decision, no accepted assertion and unchanged facts. Verify retained evidence and decision details explicitly in the executable specifications. Add a no-suggestion scenario and a single-view context scenario to guard against accidental dependence on both source and target being present.
+Add an equivalent rejection scenario with expected Rejected status, retained decision, no accepted inference and unchanged facts. Verify retained evidence and decision details explicitly in the executable specifications. Add a no-suggestion scenario and a single-view context scenario to guard against accidental dependence on both source and target being present.
 
-These examples are draft specifications, not implemented tests or validated insurance rules.
+These examples mirror the executable feature files on the MVP 1 branch; they are not validated insurance rules. Execution verification is tracked in the implementation notes.
 
 ## 7. C# first: starting point
 
@@ -191,9 +244,9 @@ Do not finalise the class hierarchy, serialisation format, database schema or cr
 - [ ] Executable, table-first specifications precede production implementation.
 - [ ] One common fact model supports context-specific source and target roles.
 - [ ] A deterministic mock capability returns a structured, independently identifiable inference suggestion with evidence and origin.
-- [ ] Proposed suggestions are distinct from accepted assertions.
-- [ ] Explicit acceptance establishes a traceable assertion.
-- [ ] Explicit rejection retains the decision without establishing an assertion.
+- [ ] Proposed suggestions are excluded from accepted knowledge.
+- [ ] Explicit acceptance exposes the original suggestion as traceable accepted knowledge.
+- [ ] Explicit rejection retains the decision without exposing an accepted inference.
 - [ ] Original facts and evidential provenance remain intact.
 - [ ] A capability may return no suggestion and a reasoning context need not contain both views.
 - [ ] All deterministic acceptance specifications pass without Python, external AI or a database.
@@ -227,7 +280,7 @@ A candidate table-first specification should compare otherwise identical subsequ
 
 Keep initial facts, current task and other inputs controlled so the influence of experience is observable. Preserve references to the original suggestion, evidence and decision. Rejection is not proof of the opposite proposition; acceptance does not justify universal generalisation or automatic approval of a new suggestion.
 
-Demonstrate the loop across distinct inference activities, not merely a capability reading an assertion during the same invocation. In-memory experience is sufficient initially; introduce durable persistence and restart/replay specifications when needed to demonstrate retention across application runs.
+Demonstrate the loop across distinct inference activities, not merely a capability reading an accepted inference during the same invocation. In-memory experience is sufficient initially; introduce durable persistence and restart/replay specifications when needed to demonstrate retention across application runs.
 
 ### MVP 3 — Second-order learning
 
