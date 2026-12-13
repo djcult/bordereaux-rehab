@@ -1,0 +1,17 @@
+name: MVP 1 specifications
+on:
+  push:
+    branches: [main, mvp-1]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  specifications:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet test tests/Bordereaux.Specifications/Bordereaux.Specifications.csproj --configuration Release --logger "console;verbosity=normal"
