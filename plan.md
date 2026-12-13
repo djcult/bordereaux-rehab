@@ -4,7 +4,7 @@
 >
 > Giving bad data — and good ideas — a second chance.
 
-Status: living design document, architecture revision 3, 2026-12-13.
+Status: living design document, architecture revision 4, 2026-12-13.
 
 ## 1. Vision and scope
 
@@ -31,7 +31,7 @@ Insurance bordereaux provide the initial application through which this general-
 
 ### Practical scope
 
-Build a domain-agnostic adaptive intelligence framework centred on a semantic concept layer. Independently implemented intelligence capabilities interpret heterogeneous Excel documents, infer mappings to target schemas and learn from validated outcomes. The intended differentiating IP is the flexible framework that selects the right level of intelligence at the right time, not a particular model or execution library. Insurance bordereaux are the first reference use case, not a constraint on the core engine.
+Build a domain-agnostic adaptive intelligence framework for semantic interoperability between independent systems of record, centred on a semantic concept layer. The framework does not replace participants' ledgers, assume their records agree, or require a shared transactional schema. It aims to establish sufficiently justified interpretations for downstream use while retaining discrepancies and uncertainty. Independently implemented intelligence capabilities interpret heterogeneous Excel documents, infer mappings to target schemas and learn from validated outcomes. The intended differentiating IP is the flexible framework that selects the right level of intelligence at the right time, not a particular model or execution library. Insurance bordereaux are the first reference use case, not a constraint on the core engine.
 
 Build for insurance. Architect for generalisation. Prove generalisation later.
 
@@ -40,6 +40,8 @@ Build for insurance. Architect for generalisation. Prove generalisation later.
 1. **Structural interpretation:** assume maximum input variety. Excel is a canvas, not necessarily a well-formed dataset. Inputs may originate from manual, automated or semi-automated processes.
 2. **Semantic inference:** use business context to identify equivalent concepts, relationships and transformations, including many-to-one mappings such as X + Y = Z.
 3. **Continuous learning and assurance:** capture human review, corrections and output validation; use these to improve future decisions and measure reliability.
+
+See the [repository introduction](README.md) for a high-level overview of the problem and solution space.
 
 ## 2. Architectural principles
 
