@@ -16,117 +16,133 @@ public sealed class Fact
     }
 }
 
-public enum ViewRole { Source, Target }
-public sealed record Membership(string Fact, ViewRole Role);
-public sealed record Proposition(string Predicate, string Subject, string Object);
+public sealed record Proposition(string Predicate, Fact Subject, Fact Object);
 public enum SuggestionStatus { Proposed, Accepted, Rejected }
-public enum ReviewOutcome { Accept, Reject }
-public sealed record Review(string Suggestion, ReviewOutcome Outcome, string Evaluator, string Rationale);
-public sealed record Assertion(Proposition Proposition, string DerivedFrom);
+public enum DecisionOutcome { Accept, Reject }
+public sealed record InferenceDecision(DecisionOutcome Outcome, string Evaluator, string Rationale);
 
-public sealed class Candidate
+public sealed record InferenceSuggestion
 {
     public string Id { get; }
     public Proposition Proposition { get; }
-    public IReadOnlyList<string> Evidence { get; }
+    public IReadOnlyList<Fact> Evidence { get; }
+    public string Origin { get; }
     public string Rationale { get; }
+    public InferenceDecision? Decision { get; private init; }
 
-    public Candidate(string id, Proposition proposition, IEnumerable<string> evidence, string rationale)
+    public SuggestionStatus Status => Decision?.Outcome switch
+    {
+        DecisionOutcome.Accept => SuggestionStatus.Accepted,
+        DecisionOutcome.Reject => SuggestionStatus.Rejected,
+        null => SuggestionStatus.Proposed,
+        _ => throw new InvalidOperationException("Invalid decision outcome.")
+    };
+
+    public InferenceSuggestion(string id, Proposition proposition, IEnumerable<Fact> evidence,
+        string origin, string rationale)
     {
         Id = id;
         Proposition = proposition;
         Evidence = Array.AsReadOnly(evidence.ToArray());
+        Origin = origin;
         Rationale = rationale;
     }
+
+    // Only the framework can create an evaluated version; earlier snapshots remain immutable.
+    internal InferenceSuggestion WithDecision(InferenceDecision decision)
+        => this with { Decision = decision };
 }
 
-public sealed record InferenceSuggestion(Candidate Candidate, string Origin,
-    SuggestionStatus Status, Review? Decision);
-
-public sealed class KnowledgeContext
+public sealed class ReasoningContext
 {
-    public IReadOnlyList<Fact> Facts { get; }
-    public IReadOnlyList<Membership> Memberships { get; }
-    public IReadOnlyList<Assertion> Assertions { get; }
+    public IReadOnlyList<Fact> SourceFacts { get; }
+    public IReadOnlyList<Fact> TargetFacts { get; }
+    public IReadOnlyList<InferenceSuggestion> AcceptedInferences { get; }
 
-    internal KnowledgeContext(IEnumerable<Fact> facts, IEnumerable<Membership> memberships,
-        IEnumerable<Assertion> assertions)
+    internal ReasoningContext(IEnumerable<Fact> sourceFacts, IEnumerable<Fact> targetFacts,
+        IEnumerable<InferenceSuggestion> suggestions)
     {
-        Facts = Array.AsReadOnly(facts.ToArray());
-        Memberships = Array.AsReadOnly(memberships.ToArray());
-        Assertions = Array.AsReadOnly(assertions.ToArray());
+        SourceFacts = Array.AsReadOnly(sourceFacts.ToArray());
+        TargetFacts = Array.AsReadOnly(targetFacts.ToArray());
+        AcceptedInferences = Array.AsReadOnly(suggestions
+            .Where(s => s.Status == SuggestionStatus.Accepted).ToArray());
     }
 }
 
 public interface IIntelligentCapability
 {
     string Id { get; }
-    IReadOnlyList<Candidate> Evaluate(KnowledgeContext context);
+    IReadOnlyList<InferenceSuggestion> Evaluate(ReasoningContext context);
 }
 
-public sealed class InferenceWorkspace
+public sealed class ReasoningWorkspace
 {
-    private readonly Dictionary<string, Fact> facts = new(StringComparer.Ordinal);
-    private readonly HashSet<Membership> memberships = new();
+    private readonly Dictionary<string, Fact> sourceFacts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Fact> targetFacts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, InferenceSuggestion> suggestions = new(StringComparer.Ordinal);
-    private readonly List<Assertion> assertions = new();
 
-    public KnowledgeContext Context => new(facts.Values, memberships, assertions);
+    public ReasoningContext Context => new(sourceFacts.Values, targetFacts.Values, suggestions.Values);
     public IReadOnlyList<InferenceSuggestion> Suggestions => Array.AsReadOnly(suggestions.Values.ToArray());
 
-    public void AddFact(Fact fact, ViewRole role)
+    public void AddSourceFact(Fact fact) => AddFact(fact, sourceFacts);
+    public void AddTargetFact(Fact fact) => AddFact(fact, targetFacts);
+
+    private Fact? FindFact(string id) =>
+        sourceFacts.GetValueOrDefault(id) ?? targetFacts.GetValueOrDefault(id);
+
+    private void AddFact(Fact fact, Dictionary<string, Fact> collection)
     {
-        if (facts.TryGetValue(fact.Id, out var existing))
-        {
-            if (existing.Values.Count != fact.Values.Count ||
-                existing.Values.Any(p => !fact.Values.TryGetValue(p.Key, out var value) || value != p.Value))
-                throw new InvalidOperationException("Conflicting values for the same fact identifier.");
-        }
-        else facts.Add(fact.Id, fact);
-        memberships.Add(new Membership(fact.Id, role));
+        var existing = FindFact(fact.Id);
+        if (existing is not null &&
+            (existing.Values.Count != fact.Values.Count ||
+             existing.Values.Any(p => !fact.Values.TryGetValue(p.Key, out var value) || value != p.Value)))
+            throw new InvalidOperationException("Conflicting values for the same fact identifier.");
+
+        // Both collections reference the same immutable object when the fact ID is shared.
+        collection.TryAdd(fact.Id, existing ?? fact);
     }
+
+    private bool IsKnownFact(Fact fact) => ReferenceEquals(FindFact(fact.Id), fact);
 
     public void Invoke(IIntelligentCapability capability)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(capability.Id);
-        var candidates = capability.Evaluate(Context).ToArray();
+        var proposed = capability.Evaluate(Context).ToArray();
         var ids = new HashSet<string>(suggestions.Keys, StringComparer.Ordinal);
+
         // Validate the entire contribution before changing workspace state.
-        foreach (var candidate in candidates)
+        foreach (var suggestion in proposed)
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(candidate.Id);
-            ArgumentException.ThrowIfNullOrWhiteSpace(candidate.Proposition.Predicate);
-            ArgumentException.ThrowIfNullOrWhiteSpace(candidate.Rationale);
-            if (!ids.Add(candidate.Id))
+            ArgumentException.ThrowIfNullOrWhiteSpace(suggestion.Id);
+            ArgumentException.ThrowIfNullOrWhiteSpace(suggestion.Proposition.Predicate);
+            ArgumentException.ThrowIfNullOrWhiteSpace(suggestion.Rationale);
+            if (!ids.Add(suggestion.Id))
                 throw new InvalidOperationException("Duplicate suggestion identifier.");
-            if (!facts.ContainsKey(candidate.Proposition.Subject) ||
-                !facts.ContainsKey(candidate.Proposition.Object) ||
-                candidate.Evidence.Count == 0 ||
-                candidate.Evidence.Any(id => !facts.ContainsKey(id)) ||
-                candidate.Evidence.Distinct(StringComparer.Ordinal).Count() != candidate.Evidence.Count)
+            if (suggestion.Decision is not null || suggestion.Origin != capability.Id)
+                throw new InvalidOperationException("A capability must return its own unevaluated suggestions.");
+            if (!IsKnownFact(suggestion.Proposition.Subject) ||
+                !IsKnownFact(suggestion.Proposition.Object) ||
+                suggestion.Evidence.Count == 0 ||
+                suggestion.Evidence.Any(f => !IsKnownFact(f)) ||
+                suggestion.Evidence.Select(f => f.Id).Distinct(StringComparer.Ordinal).Count() != suggestion.Evidence.Count)
                 throw new InvalidOperationException("Invalid proposition or evidence reference.");
         }
 
-        foreach (var candidate in candidates)
-            suggestions.Add(candidate.Id, new(candidate, capability.Id, SuggestionStatus.Proposed, null));
+        foreach (var suggestion in proposed)
+            suggestions.Add(suggestion.Id, suggestion);
     }
 
-    public void Apply(Review review)
+    public void Apply(string suggestionId, InferenceDecision decision)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(review.Evaluator);
-        ArgumentException.ThrowIfNullOrWhiteSpace(review.Rationale);
-        if (!suggestions.TryGetValue(review.Suggestion, out var suggestion))
+        ArgumentException.ThrowIfNullOrWhiteSpace(decision.Evaluator);
+        ArgumentException.ThrowIfNullOrWhiteSpace(decision.Rationale);
+        if (!suggestions.TryGetValue(suggestionId, out var suggestion))
             throw new InvalidOperationException("Unknown suggestion.");
-        if (suggestion.Status != SuggestionStatus.Proposed)
-            throw new InvalidOperationException("Suggestion has already been reviewed.");
-        var status = review.Outcome switch
-        {
-            ReviewOutcome.Accept => SuggestionStatus.Accepted,
-            ReviewOutcome.Reject => SuggestionStatus.Rejected,
-            _ => throw new ArgumentOutOfRangeException(nameof(review))
-        };
-        if (status == SuggestionStatus.Accepted)
-            assertions.Add(new Assertion(suggestion.Candidate.Proposition, suggestion.Candidate.Id));
-        suggestions[review.Suggestion] = suggestion with { Status = status, Decision = review };
+        if (suggestion.Decision is not null)
+            throw new InvalidOperationException("Suggestion has already been evaluated.");
+        if (decision.Outcome is not (DecisionOutcome.Accept or DecisionOutcome.Reject))
+            throw new ArgumentOutOfRangeException(nameof(decision));
+
+        suggestions[suggestionId] = suggestion.WithDecision(decision);
     }
 }
