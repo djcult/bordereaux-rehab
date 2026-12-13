@@ -1,12 +1,35 @@
 # Bordereaux Rehab — Project plan
 
-> Adaptive, context-aware data integration.
+> Shared understanding in the absence of a common ledger.
 >
 > Giving bad data — and good ideas — a second chance.
 
-Status: living design document, architecture revision 2, 2026-12-12.
+Status: living design document, architecture revision 3, 2026-12-13.
 
 ## 1. Vision and scope
+
+### Conceptual foundation
+
+Bordereaux Rehab explores how organisations can establish a shared understanding of business reality in the absence of a common ledger.
+
+Organisations participating in shared business activities maintain independent systems of record, each with its own terminology, structures, conventions and interpretation of business events. Bordereaux are a mechanism for exchanging these representations, but the exchange of data does not necessarily establish a shared understanding of its meaning.
+
+Rather than requiring participants to adopt a common system of record, Bordereaux Rehab explores how an adaptive intelligence framework can interpret, reconcile and translate between independently maintained representations of business reality.
+
+The framework is grounded in four complementary disciplines:
+
+- **Ontology:** representing business concepts, relationships and contextual constraints independently of their physical representation.
+- **Epistemology:** establishing what is known, inferred or uncertain about the information exchanged, together with the evidence that supports that understanding.
+- **Reasoning:** applying independent forms of intelligence to interpret and reconcile different representations of business reality.
+- **Meta-reasoning:** determining which forms of intelligence to apply, individually or in combination, to establish a sufficiently justified understanding.
+
+Through validated experience, the framework progressively develops both its knowledge of the business domain and its ability to reason about unfamiliar information.
+
+The objective is semantic interoperability without requiring uniformity of systems, data structures or business representations. Data transformation is an outcome of establishing shared understanding, rather than the defining purpose of the framework.
+
+Insurance bordereaux provide the initial application through which this general-purpose architecture will be developed and evaluated.
+
+### Practical scope
 
 Build a domain-agnostic adaptive intelligence framework centred on a semantic concept layer. Independently implemented intelligence capabilities interpret heterogeneous Excel documents, infer mappings to target schemas and learn from validated outcomes. The intended differentiating IP is the flexible framework that selects the right level of intelligence at the right time, not a particular model or execution library. Insurance bordereaux are the first reference use case, not a constraint on the core engine.
 
@@ -34,6 +57,10 @@ Build for insurance. Architect for generalisation. Prove generalisation later.
 - Validate both mapping rules and resulting data independently.
 
 ## 3. Conceptual architecture
+
+The four conceptual disciplines correspond to the semantic concept layer (ontology), shared inference workspace (epistemology), independent intelligence capabilities (reasoning), and adaptive orchestration (meta-reasoning). Persistence and accumulated experience support all four. This framing does not require formal ontology languages, an epistemological calculus or learned orchestration from the outset. Shared understanding does not imply that independent records necessarily agree; preserve unresolved discrepancies and uncertainty.
+
+See [soldesign.md](soldesign.md) for technical architecture and [sdlc.md](sdlc.md) for specification-led development.
 
 ```mermaid
 flowchart TD
